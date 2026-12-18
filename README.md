@@ -2,7 +2,9 @@
 
 **Use one DualShock 4 as a DualSense, DualSense Edge or Xbox 360 controller on Windows.** Connect over USB or Bluetooth, pick an output and save a different choice for each game.
 
-[**Download Windows setup**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/installer/HyperEmuSetup.exe) · [**Download portable launcher**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/portable/HyperEmu.Launcher.exe) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
+[**Download Windows setup**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/main/downloads/HyperEmuSetup.exe) · [**Download portable ZIP**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/main/downloads/HyperEmu-Portable-2.2.6-win-x64.zip) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
+
+**Windows x64** � Installer 2.2.7 � Portable 2.2.6 � [Checksums and instructions](downloads/) � [GitHub Releases](https://github.com/nxtArnav-sharma/HyperEMU/releases)
 
 ![HyperEmu in dark mode with the controller viewer, virtual output selector and emulation controls](docs/controller.png)
 
@@ -13,9 +15,9 @@ Both editions support Windows x64 and the same controller features. Close the ot
 | | [Installed edition](https://github.com/nxtArnav-sharma/HyperEMU/tree/installer) | [Portable edition](https://github.com/nxtArnav-sharma/HyperEMU/tree/portable) |
 |---|---|---|
 | Best for | A regular setup on one PC | A folder you manage yourself |
-| First download | `HyperEmuSetup.exe` includes the launcher, app and .NET runtime | `HyperEmu.Launcher.exe` downloads the app on first use |
-| Prerequisites | Setup can run offline | [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and internet for first launch |
-| Open the app | Start menu or desktop → launcher → **Launch HyperEmu** | Open the launcher in its folder → **Launch HyperEmu** |
+| First download | `HyperEmuSetup.exe` includes the launcher, app and .NET runtime | `HyperEmu.Launcher.exe` and the app are bundled in the ZIP |
+| Prerequisites | Setup can run offline | [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) |
+| Open the app | Start menu or desktop → launcher → **Launch HyperEmu** | Extract the ZIP and open the launcher → **Launch HyperEmu** |
 | Settings and profiles | `%LOCALAPPDATA%\HyperEmu` | `Config` beside the launcher |
 | Maintenance | Rerun setup to repair or uninstall | Launcher menu for verification, repair and app rollback |
 
@@ -103,7 +105,7 @@ The development app requires the .NET 10 Desktop Runtime. To build a complete di
 | [Installer](Installer/) | Setup, shortcuts, installed launcher, repair, removal and screenshot tests |
 | [Brand](Brand/) | Shared artwork, styling and GitHub transport |
 
-The `main` branch holds source. The `installer` and `portable` branches publish separate packages. Each package links to its matching source commit.
+The `main` branch holds source and [packaged downloads](downloads/). The `installer` and `portable` branches publish separate packages. Each package links to its matching source commit.
 
 <details>
 <summary>Optional local models and development signing</summary>
