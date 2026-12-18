@@ -165,6 +165,23 @@ partial class Launcher : Window
             var bmp = new RenderTargetBitmap(1120, 650, 96, 96, PixelFormats.Pbgra32); bmp.Render(page); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bmp));
             using var output = File.Create($"Launcher-{mode}-{n}.png"); png.Save(output);
         }
+        foreach (int appearance in new[] { 1, 2 })
+        {
+            mode = appearance; StylePage();
+            for (int i = 0; i < 3; i++)
+            {
+                var menu = BuildMenu(i == 1, i == 2);
+                menu.Measure(new Size(420, 500));
+                menu.Arrange(new Rect(menu.DesiredSize));
+                menu.UpdateLayout();
+                var image = new RenderTargetBitmap((int)Math.Ceiling(menu.ActualWidth), (int)Math.Ceiling(menu.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                image.Render(menu);
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(image));
+                using var file = File.Create($"Menu-{appearance}-{i}.png");
+                encoder.Save(file);
+            }
+        }
         if(Environment.GetCommandLineArgs().Contains("--flow-test")){
             testMotion=true; paused=true;
             for(int i=1;i<=6;i++){

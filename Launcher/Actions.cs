@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 partial class Launcher
@@ -64,14 +65,50 @@ partial class Launcher
         catch (Exception e) { Status(e.Message); }
         finally { busy = false; Buttons(); }
     }
-    void Menu(bool prefs, bool changelog = false)
+    void Menu(bool prefs, bool changelog = false) => BuildMenu(prefs, changelog).IsOpen = true;
+
+    ContextMenu BuildMenu(bool prefs, bool changelog)
     {
         var menu = new ContextMenu { PlacementTarget = prefs ? settings : more, Placement = PlacementMode.Bottom, Background = Aurora.Brush(dark ? "#302738" : "#FFF8FF"), Foreground = ink, BorderBrush = edge, Padding = new Thickness(7) };
-        void Item(string label, Action action, bool enabled = true) { var b = new MenuItem { Header = label, IsEnabled = enabled, Padding = new Thickness(10, 6, 10, 6) }; b.Click += (_, _) => Try(action); menu.Items.Add(b); }
+        // Use one continuous background, without the system menu's icon gutter.
+        menu.VerticalOffset = 6;
+        menu.FontSize = 14;
+        menu.Template = (ControlTemplate)XamlReader.Parse("""
+            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ContextMenu">
+              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="1" CornerRadius="14" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </ScrollViewer>
+              </Border>
+            </ControlTemplate>
+            """);
+        var itemTemplate = (ControlTemplate)XamlReader.Parse("""
+            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="MenuItem">
+              <Border Name="Row" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter TargetName="Row" Property="Background" Value="#448F65C8"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Row" Property="Opacity" Value=".52"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+            """);
+        void Item(string label, Action action, bool enabled = true)
+        {
+            var b = new MenuItem { Header = label, IsEnabled = enabled, Template = itemTemplate,
+                Foreground = ink, Padding = new Thickness(12, 8, 12, 8) };
+            b.Click += (_, _) => Try(action);
+            menu.Items.Add(b);
+        }
         void Toggle(string key, bool value) { Directory.CreateDirectory(Updates.Config); if (value) File.WriteAllText(Flag(key), "1"); else File.Delete(Flag(key)); }
         if (changelog)
         {
-            menu.PlacementTarget = newsLink; menu.Items.Add(new TextBlock { Text = notes, Width = 285, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8), Foreground = ink }); Item("Copy GitHub link", () => Clipboard.SetText("https://github.com/nxtArnav-sharma/HyperEMU"));
+            menu.PlacementTarget = newsLink; menu.Items.Add(new MenuItem { Template = itemTemplate, Focusable = false, IsHitTestVisible = false, Header = new TextBlock { Text = notes, Width = 285, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8), Foreground = ink } }); Item("Copy GitHub link", () => Clipboard.SetText("https://github.com/nxtArnav-sharma/HyperEMU"));
         }
         else if (prefs)
         {
@@ -96,7 +133,7 @@ partial class Launcher
             Item("Repair app", () => { ready = false; Run(); }, loadedFeed && !busy && !Updates.Running);
             Item("Roll back app", () => { Updates.Switch(Updates.Previous); quick = false; Toggle("quick", false); _ = Check(); }, !busy && Directory.Exists(Updates.Previous) && !Updates.Running);
         }
-        menu.IsOpen = true;
+        return menu;
     }
     static async Task CheckFeed()
     {
