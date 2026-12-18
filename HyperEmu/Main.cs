@@ -66,6 +66,7 @@ partial class MainWindow : Window
         if (args.Contains("--preview")) { new Application().Run(new MainWindow(true)); return; }
         using var mutex = new Mutex(true, @"Local\HyperEmu.Single", out bool fresh);
         if (!fresh) { if (!args.Contains("--tray")) try { using var signal = EventWaitHandle.OpenExisting(@"Local\HyperEmu.Show"); signal.Set(); } catch (WaitHandleCannotBeOpenedException) { } return; }
+        if (args.Contains("--test-controller")) { Tests.Controller(); return; }
         if (args.Contains("--test")) { Tests.Run(); return; }
         new Application().Run(new MainWindow(false));
     }

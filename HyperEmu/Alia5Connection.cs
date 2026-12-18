@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
+
 
 namespace Nexus.Viiper;
 
@@ -19,7 +19,7 @@ public sealed record GamepadContract(string Name, int InputBytes, int FeedbackBy
     };
 }
 
-/// <summary>One application-owned bus and an ordered bounded input stream using upstream's documented API.</summary>
+/// <summary>One application-owned bus and an ordered input stream using upstream's documented API.</summary>
 public sealed class Alia5Connection : IDisposable
 {
     private readonly string password;
@@ -27,12 +27,10 @@ public sealed class Alia5Connection : IDisposable
     private readonly GamepadContract contract;
     private readonly Action<byte[]> feedback;
     private readonly Action<Exception> failed;
-    private readonly Channel<byte[]> queue = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(64)
-    { SingleReader = true, SingleWriter = false, FullMode = BoundedChannelFullMode.Wait });
     private readonly CancellationTokenSource stop = new();
     private TcpClient? socket;
     private Stream? stream;
-    private Task? reader, writer;
+    private Task? reader;
     private uint? bus;
     private int disposed, faulted;
 
@@ -99,8 +97,7 @@ public sealed class Alia5Connection : IDisposable
             var c = Open(); socket = c.Socket; stream = c.Stream;
             stream.Write(Encoding.UTF8.GetBytes($"bus/{bus}/{id}\0"));
             socket.ReceiveTimeout = 0;
-            reader = Task.Run(ReadFeedback);
-            writer = Task.Run(WriteInput);
+            reader = Task.Factory.StartNew(ReadFeedback, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         catch { Dispose(); throw; }
     }
@@ -110,16 +107,10 @@ public sealed class Alia5Connection : IDisposable
         if (state.Length != contract.InputBytes) throw new ArgumentException("Wrong upstream input packet size.");
         if (disposed != 0 || faulted != 0) return;
         if (socket == null) throw new InvalidOperationException("Connect VIIPER before publishing input.");
-        // Never silently drop a button release or coalesce ordered transitions.
-        if (!queue.Writer.TryWrite((byte[])state.Clone())) Fail(new IOException("VIIPER input queue is full; reconnect the controller output."));
-    }
-
-    private async Task WriteInput()
-    {
-        try
-        {
-            await foreach (var state in queue.Reader.ReadAllAsync(stop.Token)) stream!.Write(state, 0, state.Length);
-        }
+        // The HID loop already owns a background worker. Write in order directly,
+        // with socket SendTimeout bounding a stalled peer. Buffered Bluetooth reports
+        // can arrive in a burst immediately after virtual device creation.
+        try { stream!.Write(state, 0, state.Length); }
         catch (Exception e) when (stop.IsCancellationRequested) { _ = e; }
         catch (Exception e) { Fail(e); }
     }
@@ -144,9 +135,9 @@ public sealed class Alia5Connection : IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
-        stop.Cancel(); queue.Writer.TryComplete();
+        stop.Cancel();
         socket?.Dispose();
-        if (reader != null && writer != null) Task.WaitAll([reader, writer], 1500);
+        reader?.Wait(1500);
         stream?.Dispose();
         if (bus.HasValue)
         {

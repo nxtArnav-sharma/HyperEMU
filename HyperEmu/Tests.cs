@@ -1,6 +1,29 @@
 using Nexus.Viiper;
 static class Tests
 {
+    public static void Controller()
+    {
+        using var log = new StreamWriter("controller-test.log") { AutoFlush = true };
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(50));
+        var pad = new Pad { Settings = Options.Load() };
+        pad.Settings.Reconnect = false;
+        int seconds = 0;
+        try
+        {
+            var worker = Task.Run(() => pad.Run("dualsense", stop.Token, s => log.WriteLine(s)));
+            while (!worker.Wait(1000))
+            {
+                var sample = pad.Stats;
+                if (sample == null || sample.Hz <= 0 || Environment.TickCount64 - sample.Time > 1200) continue;
+                log.WriteLine($"{++seconds}s {(sample.Wireless ? "Bluetooth" : "USB")} {sample.Hz:F0} Hz");
+                if (seconds == 32) stop.Cancel();
+            }
+            if (seconds < 32) throw new IOException("Insufficient live input.");
+            log.WriteLine("PASS sustained DualSense input and clean stop");
+        }
+        catch (Exception e) { log.WriteLine(e.GetBaseException().Message); Environment.ExitCode = 1; }
+    }
+
     public static void Run()
     {
         using var log = new StreamWriter("test.log") { AutoFlush = true };
@@ -57,7 +80,13 @@ static class Tests
                     {
                         Exception? fault = null;
                         using var l = new Alia5Connection(type, key, _ => { }, e => fault = e, 32542);
-                        l.Connect(); l.Send(Pad.Map(d, type == "xbox360")); Thread.Sleep(150);
+                        l.Connect();
+                    for (int i = 0; i < 512; i++)
+                    {
+                        d[5] = (byte)((i & 1) == 0 ? 0x28 : 8);
+                        l.Send(Pad.Map(d, type == "xbox360"));
+                    }
+                    Thread.Sleep(150);
                         Test(l.IsConnected && fault == null, type + " stream " + fault);
                         l.Dispose(); l.Dispose(); Test(l.CleanupError == null, "stop " + l.CleanupError);
                     }
