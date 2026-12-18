@@ -21,7 +21,7 @@ static class Aurora
     public static BitmapSource Pad(int n)
     {
         var b = pads.Value; int w = b.PixelWidth / 2, h = b.PixelHeight / 2;
-        var tile = new CroppedBitmap(b, new Int32Rect(n % 2 * w, n / 2 * h, w, h)); tile.Freeze(); return tile;
+        var tile = new CroppedBitmap(b, new Int32Rect(n % 2 * w - (n == 3 ? w / 24 : 0), n / 2 * h, n == 2 ? w - w / 24 : n == 3 ? w + w / 24 : w, h)); tile.Freeze(); return tile;
     }
     public static DrawingBrush Wall(bool dark, bool app = false)
     {

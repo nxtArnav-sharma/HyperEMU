@@ -162,7 +162,7 @@ partial class MainWindow
         {
             if (Environment.GetCommandLineArgs().Contains("--pages"))
             {
-                dark = true; Theme(); Capture("controller-dark.png"); dark = false; Theme(); Capture("controller.png"); Section(1); Capture("calibration.png"); Section(2); Capture("settings.png");
+                deviceHealth.Text = "USBip   ·   HidHide   ·   VIIPER";dark = true; Theme(); Capture("controller-dark.png"); dark = false; Theme(); Capture("controller.png"); Section(1); Capture("calibration.png"); Section(2); Capture("settings.png");
                 foreach (var component in Component.All) DriverRow(component, "Missing", component.Name == "VIIPER" ? "Install" : "Download");
                 backdrop.UpdateLayout(); scroller.ScrollToEnd(); backdrop.UpdateLayout(); Capture("setup.png"); dark = true; Theme(); Capture("setup-dark.png"); dark = false; Theme();
                 Section(3); Capture("credits.png"); dark = true; Theme(); Capture("credits-dark.png");

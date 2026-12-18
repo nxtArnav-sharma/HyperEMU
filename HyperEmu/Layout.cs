@@ -26,7 +26,12 @@ partial class MainWindow
             for (int i = 0; i < content.Length; i++) (i < split ? left : right).Children.Add(content[i]);
             pages.Add((grid, right, main));
         }
-        Split(home, 1, true); Split(calibration, 1); Split(setup, 2); Split(credits, 1);
+        Split(home, 1, true); Split(calibration, 1); Split(setup, 2);
+        var drivers=pages[2].right;
+        var controls=drivers.Children.Cast<UIElement>().ToArray();
+        drivers.Children.Clear();var body=new StackPanel();
+        foreach(var control in controls)body.Children.Add(control);
+        drivers.Children.Add(Card(body)); Split(credits, 1);
         var intro = (StackPanel)choicePanel.Child;
         intro.Children.Insert(0, new Border { Child = T("Choose an output", 24), Margin = new Thickness(0, 0, 0, 12) });
         var status = new StackPanel(); status.Children.Add(T("Device setup", 19)); status.Children.Add(deviceHealth);

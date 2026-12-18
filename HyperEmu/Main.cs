@@ -109,7 +109,7 @@ partial class MainWindow : Window
         home.Children.Add(connection = Card(bottom));
         BuildCalibration(); BuildSettings(); BuildCredits();
         refresh = Btn("Refresh", () => Check(false));
-        setup.Children.Add(Row(T("Drivers & updates", 24), refresh, 24));
+        setup.Children.Add(Row(T("Drivers & updates", 24), refresh, 0));
         setup.Children.Add(health);
         setup.Children.Add(SetupCredits());
         setup.Children.Add(rows);

@@ -35,7 +35,8 @@ partial class Launcher : Window
  ("One input.","No duplicates.","Keep the physical controller hidden with HidHide.",2),
  ("Your setup.","Fine-tuned.","Adjust stick deadzones, vibration and light.",0)];
     static string Flag(string name) => Path.Combine(Updates.Config, name);
-    bool Motion => !preview && !reduced && SystemParameters.ClientAreaAnimation;
+    bool testMotion;
+    bool Motion => testMotion || !preview && !reduced && SystemParameters.ClientAreaAnimation;
     [STAThread]
     static void Main(string[] args)
     {
@@ -150,18 +151,26 @@ partial class Launcher : Window
         var pitch = new AxisAngleRotation3D(new(1, 0, 0), 0);
         var pose = new Transform3DGroup(); pose.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new(0, 0, 1), new[] { 0d, -9, 12, 6, 8, -7 }[slide])));
         pose.Children.Add(new RotateTransform3D(tilt)); pose.Children.Add(new RotateTransform3D(pitch)); model.Transform = pose;
+        if(s.image==2)pose.Children.Add(new ScaleTransform3D(.92,.91,1));
         var lit = new Model3DGroup(); lit.Children.Add(new AmbientLight(Colors.White)); lit.Children.Add(model); stage.Children.Add(new ModelVisual3D { Content = lit, Transform = offset });
         if (flow) { offset.BeginAnimation(TranslateTransform3D.OffsetYProperty, Flow(dir * 5.7, 0)); offset.BeginAnimation(TranslateTransform3D.OffsetZProperty, Flow(-2, 0)); pitch.BeginAnimation(AxisAngleRotation3D.AngleProperty, Flow(dir * 35, 0)); }
     }
-    void Preview()
+    async void Preview()
     {
         status.Text = "✓   Up to date";
-        foreach (int n in new[] { 0, 1, 3, 0 })
+        foreach (int n in new[] { 0, 1, 2, 4, 5, 3, 0 })
         {
             Slide(n); if (n == 3) { mode = 1; StylePage(); }
             page.UpdateLayout();
             var bmp = new RenderTargetBitmap(1120, 650, 96, 96, PixelFormats.Pbgra32); bmp.Render(page); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bmp));
             using var output = File.Create($"Launcher-{mode}-{n}.png"); png.Save(output);
+        }
+        if(Environment.GetCommandLineArgs().Contains("--flow-test")){
+            testMotion=true; paused=true;
+            for(int i=1;i<=6;i++){
+                Slide(i); await Task.Delay(950);
+                if(stage.Children.Count!=1||slide!=i%6){Environment.ExitCode=1;break;}
+            }
         }
         Close();
     }
