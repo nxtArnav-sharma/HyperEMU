@@ -14,7 +14,7 @@ record Component(string Name, string Repo, string Pattern, string PathName)
  new("HidHide","nefarius/HidHide",@"^HidHide_[\d.]+_x64\.exe$",PF+@"\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe"),
  new("VIIPER","Alia5/VIIPER","^viiper-windows-amd64\\.exe$",Root+@"\viiper.exe")];
     public static string Sha(string p) { using var f = File.OpenRead(p); return Convert.ToHexString(SHA256.HashData(f)); }
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90), DefaultRequestHeaders = { { "User-Agent", "HyperEmu/2.2" } } };
+    static readonly HttpClient Http = new(GitHubTransport.Create()) { Timeout = TimeSpan.FromSeconds(90), DefaultRequestHeaders = { { "User-Agent", "HyperEmu/2.2" } } };
     public string Hash = "", Url = "", Tag = "";
     public Version Latest = new();
     public bool Exists => File.Exists(PathName);

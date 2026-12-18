@@ -1,5 +1,6 @@
 <Project>
 <ItemGroup>
+<Compile Include="$(MSBuildThisFileDirectory)GitHubTransport.cs" Link="GitHubTransport.cs"/>
 <Compile Include="$(MSBuildThisFileDirectory)Style.cs" Link="Style.cs"/>
 <Resource Include="$(MSBuildThisFileDirectory)*.png" Link="Brand/%(Filename)%(Extension)"/>
 </ItemGroup>

@@ -20,7 +20,7 @@ static class Updates
     internal static string Self => Environment.ProcessPath!;
     internal static string VersionText => Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
     internal static bool Running { get { if (!Mutex.TryOpenExisting(@"Local\HyperEmu.Single", out var m)) return false; m.Dispose(); return true; } }
-    static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(45), MaxResponseContentBufferSize = 65536, DefaultRequestHeaders = { { "User-Agent", "HyperEmu-Portable/" + VersionText }, { "Cache-Control", "no-cache" } } };
+    static readonly HttpClient http = new(GitHubTransport.Create()) { Timeout = TimeSpan.FromSeconds(45), MaxResponseContentBufferSize = 65536, DefaultRequestHeaders = { { "User-Agent", "HyperEmu-Portable/" + VersionText }, { "Cache-Control", "no-cache" } } };
     internal static string Hash(string path) { using var s = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(s)); }
     internal static Package Verify(string json)
     {
