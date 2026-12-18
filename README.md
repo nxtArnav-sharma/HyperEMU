@@ -4,6 +4,12 @@ HyperEmu connects one Sony DualShock 4 to Windows games through a virtual DualSe
 
 © 2026 Lesserkeyofsolomon/ArnavSharma. All rights reserved except as granted under [GNU GPLv3](LICENSE). See [Credits](CREDITS.md) for upstream authors and licenses.
 
+## Portable edition
+
+[Download HyperEmu Launcher](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/portable/HyperEmu.Launcher.exe) for Windows x64 with the .NET 10 Desktop Runtime. Save it in a dedicated writable folder. Exit older copies from the tray before starting. See [portable instructions](PORTABLE.md) and [package details](https://github.com/nxtArnav-sharma/HyperEMU/tree/portable).
+
+The main branch holds source. The portable branch holds signed portable packages. The installer branch is reserved for a future installed edition.
+
 ## Build
 
 Use the .NET 10 SDK on Windows x64. Run the following from the repository root.
@@ -12,7 +18,7 @@ Use the .NET 10 SDK on Windows x64. Run the following from the repository root.
 dotnet publish HyperEmu/HyperEmu.csproj -c Release -o App
 ```
 
-Open `App/HyperEmu.exe` with the .NET 10 Desktop Runtime installed. The repository is source-only. The optional high-detail controller models are not part of the GPL source distribution. The app works without them. The public build includes a simple procedural motion viewer.
+Open `App/HyperEmu.exe` with the .NET 10 Desktop Runtime installed. The main branch is source-only. The optional high-detail controller models are not part of the GPL source distribution. The app works without them. The public build includes a simple procedural motion viewer.
 
 ## Controller
 

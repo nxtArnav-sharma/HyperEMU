@@ -1,0 +1,6 @@
+<Project>
+<ItemGroup>
+<Compile Include="$(MSBuildThisFileDirectory)Style.cs" Link="Style.cs"/>
+<Resource Include="$(MSBuildThisFileDirectory)*.png" Link="Brand/%(Filename)%(Extension)"/>
+</ItemGroup>
+</Project>

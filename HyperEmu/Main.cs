@@ -15,7 +15,7 @@ partial class MainWindow : Window
         var b = new Button { Content = label, Height = 42, FontSize = 14, FontWeight = FontWeights.SemiBold, Padding = new Thickness(16, 0, 16, 0), Cursor = System.Windows.Input.Cursors.Hand };
         b.Template = (ControlTemplate)XamlReader.Parse("""
  <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
- <Border CornerRadius="21" BorderThickness="1" BorderBrush="#64FFFFFF" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+ <Border CornerRadius="12" BorderThickness="1" BorderBrush="#64FFFFFF" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate>
  """);
@@ -27,8 +27,8 @@ partial class MainWindow : Window
             var a = new System.Windows.Media.Animation.DoubleAnimation(size, TimeSpan.FromMilliseconds(125)) { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, a); scale.BeginAnimation(ScaleTransform.ScaleYProperty, a);
         }
-        b.MouseEnter += (_, _) => Animate(1.025); b.MouseLeave += (_, _) => Animate(1);
-        b.PreviewMouseLeftButtonDown += (_, _) => Animate(.95); b.PreviewMouseLeftButtonUp += (_, _) => Animate(b.IsMouseOver ? 1.025 : 1);
+        b.MouseEnter += (_, _) => Animate(1.009); b.MouseLeave += (_, _) => Animate(1);
+        b.PreviewMouseLeftButtonDown += (_, _) => Animate(.95); b.PreviewMouseLeftButtonUp += (_, _) => Animate(b.IsMouseOver ? 1.009 : 1);
         Paint(b, active); b.Click += (_, _) => click(); return b;
     }
     static void Paint(Button b, bool active) { b.Background = active ? Accent : Pill; b.Foreground = active ? OnAccent : Ink; }
@@ -36,7 +36,7 @@ partial class MainWindow : Window
     {
         var p = new DockPanel { Margin = new Thickness(0, margin, 0, 0) }; DockPanel.SetDock(r, Dock.Right); p.Children.Add(r); p.Children.Add(l); return p;
     }
-    static Border Card(UIElement item) => new() { Child = item, Padding = new Thickness(20), Margin = new Thickness(0, 15, 0, 0), CornerRadius = new CornerRadius(28), Background = Glass, BorderBrush = Edge, BorderThickness = new Thickness(1) };
+    static Border Card(UIElement item) => new() { Child = item, Padding = new Thickness(20), Margin = new Thickness(0, 15, 0, 0), CornerRadius = new CornerRadius(19), Background = Glass, BorderBrush = Edge, BorderThickness = new Thickness(1) };
     static string themeFile = Component.Root + "/theme.txt", pref = Component.Root + "/output.txt";
     bool dark = File.Exists(themeFile) && File.ReadAllText(themeFile) == "dark", closing, busy;
     Grid backdrop = new();
@@ -51,49 +51,40 @@ partial class MainWindow : Window
     CancellationTokenSource? session;
     void Theme()
     {
-        string[] palette = dark ? ["#FFF4EC", "#EAD3E3", "#FFBC98", "#421B2E", "#49291834", "#35FFFFFF", "#58FFFFFF"] : ["#382136", "#684055", "#952D50", "#FFF7EE", "#6CFFFFFF", "#90FFFFFF", "#BFFFFFFF"];
+        var palette = Aurora.Palette(dark);
         int k = 0; foreach (var b in new[] { Ink, Soft, Accent, OnAccent, Glass, Pill, Edge })
         {
             var next = C(palette[k++]); var previous = b.Color; b.Color = next;
             if (IsLoaded && !testing && SystemParameters.ClientAreaAnimation) b.BeginAnimation(SolidColorBrush.ColorProperty, new System.Windows.Media.Animation.ColorAnimation(previous, next, TimeSpan.FromMilliseconds(240)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
         }
-        theme.Content = dark ? "☀   Light" : "☾   Dark";
-        backdrop.Background = new LinearGradientBrush(C(dark ? "#321E32" : "#FFEAD5"), C(dark ? "#24172C" : "#E7D8F7"), 55);
-        while (backdrop.Children.Count > 1) backdrop.Children.RemoveAt(0);
-        void Bloom(string col, double x, double y, double rx, double ry)
-        {
-            var color = C(col);
-            var brush = new RadialGradientBrush(color, Color.FromArgb(0, color.R, color.G, color.B)) { Center = new(x, y), GradientOrigin = new(x, y), RadiusX = rx, RadiusY = ry };
-            backdrop.Children.Insert(0, new Border { Background = brush, IsHitTestVisible = false });
-        }
-        Bloom(dark ? "#954750" : "#FFAC89", .1, .38, .65, .5);
-        Bloom(dark ? "#76446B" : "#EBA8CA", .96, .17, .55, .65);
-        Bloom(dark ? "#573449" : "#FDDAC3", .63, .89, .5, .36);
+        theme.Content = dark ? "☀" : "☾";
+        backdrop.Background = Aurora.Wall(dark, true);
     }
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Contains("--preview")) { new Application().Run(new MainWindow(true)); return; }
         using var mutex = new Mutex(true, @"Local\HyperEmu.Single", out bool fresh);
         if (!fresh) { if (!args.Contains("--tray")) try { using var signal = EventWaitHandle.OpenExisting(@"Local\HyperEmu.Show"); signal.Set(); } catch (WaitHandleCannotBeOpenedException) { } return; }
         if (args.Contains("--test")) { Tests.Run(); return; }
-        new Application().Run(new MainWindow(args.Contains("--preview")));
+        new Application().Run(new MainWindow(false));
     }
     MainWindow(bool preview)
     {
-        testing = preview; opt = testing ? new Options() : Options.Load(); pad.Settings = opt; Title = "HyperEmu"; Width = 800; Height = 788; MinWidth = 685; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        testing = preview; opt = testing ? new Options() : Options.Load(); pad.Settings = opt; Title = "HyperEmu"; Width = 980; Height = 760; MinWidth = 685; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowStyle = WindowStyle.None; WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 0, ResizeBorderThickness = new Thickness(5), CornerRadius = new CornerRadius(10), GlassFrameThickness = new Thickness(0) });
-        FontFamily = new FontFamily("Segoe UI"); Content = backdrop;
+        FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"); Content = backdrop;
         var outer = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var frame = new DockPanel { Margin = new Thickness(28, 22, 28, 4), MaxWidth = 1540 };
+        var frame = new DockPanel { Margin = new Thickness(28, 22, 28, 4), MaxWidth = 1720 };
         backdrop.Children.Add(frame);
         scroller.Content = outer; scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        var brand = T("◎  HyperEmu", 25); brand.FontWeight = FontWeights.SemiBold;
+        var brand = Aurora.Brand(Ink, 24);
         for (int i = 0; i < tabs.Length; i++) { int id = i; var b = tabs[i] = Btn(new[] { "Controller", "Calibration", "Settings", "Credits" }[i], () => Section(id)); b.Margin = new Thickness(0, 0, 6, 0); strip.Children.Add(b); }
-        nav = tabs[2]; theme = Btn("", () => { });
+        nav = tabs[2]; theme = Btn("", () => SetMode(dark ? 1 : 2)); theme.ToolTip = "Switch theme"; theme.FontSize = 18;
         small = Btn("Compact", Compact);
         maximize = Btn("□", Maximize); maximize.FontSize = 20; System.Windows.Automation.AutomationProperties.SetName(maximize, "Maximize or restore");
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var b in new[] { small, Btn("−", () => WindowState = WindowState.Minimized), maximize, Btn("×", Close) })
+        foreach (var b in new[] { theme, small, Btn("−", () => WindowState = WindowState.Minimized), maximize, Btn("×", Close) })
         {
             b.Margin = new Thickness(6, 0, 0, 0); tools.Children.Add(b);
         }
@@ -102,30 +93,34 @@ partial class MainWindow : Window
         strip.Margin = new Thickness(0, 12, 0, 0); DockPanel.SetDock(strip, Dock.Top); frame.Children.Add(strip);
         outer.Children.Add(home); outer.Children.Add(calibration); outer.Children.Add(setup); outer.Children.Add(credits); outer.Children.Add(mini);
         mini.Visibility = Visibility.Collapsed; miniStart = Btn("Start", ManualToggle, true);
-        mini.Children.Add(Row(miniInfo, miniStart, 16)); Appearance();
+        mini.Children.Add(Row(miniInfo, miniStart, 16)); if (!testing) opt.Appearance = Aurora.Mode(Component.Root, File.Exists(Component.Root + "/options.json") ? opt.Appearance : 2); Appearance();
         var view = new StackPanel();
         changeView = Btn("DualSense", SwitchModel); changeView.HorizontalAlignment = HorizontalAlignment.Left; changeView.ToolTip = "Switch preview model";
         view.Children.Add(Row(changeView, state));
         BuildStage(view); home.Children.Add(Card(view));
         var choices = new StackPanel();
         choices.Children.Add(Row(T("Virtual controller", 17), T("One output at a time", 13, Soft)));
-        var grid = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 14, 0, 0) };
-        for (int i = 0; i < 3; i++) { int j = i; var b = modes[i] = Btn(names[i], () => Select(j)); b.Margin = new Thickness(3, 0, 3, 0); grid.Children.Add(b); }
+        var grid = outputs = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 14, 0, 0) };
+        for (int i = 0; i < 3; i++) { int j = i; var b = modes[i] = Btn(names[i], () => Select(j)); b.Margin = new Thickness(4, 4, 4, 4); grid.Children.Add(b); }
         choices.Children.Add(grid); home.Children.Add(choicePanel = Card(choices));
         Select(!preview && File.Exists(pref) ? Math.Max(0, Array.IndexOf(types, File.ReadAllText(pref))) : 0);
         start = Btn("Start emulation", ManualToggle, true); start.Width = 174;
-        home.Children.Add(bottom = Row(summary, start, 15));
+        bottom = Row(summary, start, 5);
+        home.Children.Add(connection = Card(bottom));
         BuildCalibration(); BuildSettings(); BuildCredits();
         refresh = Btn("Refresh", () => Check(false));
         setup.Children.Add(Row(T("Drivers & updates", 24), refresh, 24));
         setup.Children.Add(health);
         setup.Children.Add(SetupCredits());
         setup.Children.Add(rows);
-        setup.Children.Add(Row(Btn("Local diagnostics", () => System.Diagnostics.Process.Start("explorer.exe", "\"" + Component.Root + "\"")), Btn("Roll back VIIPER", Rollback), 5));
+        var actions = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 12, 0, 12) }; actions.Children.Add(Btn("Local diagnostics", () => System.Diagnostics.Process.Start("explorer.exe", "\"" + Component.Root + "\""))); actions.Children.Add(Btn("Roll back VIIPER", Rollback));
+        ((Button)actions.Children[0]).Margin = new Thickness(0, 0, 6, 0);
+        ((Button)actions.Children[1]).Margin = new Thickness(6, 0, 0, 0); setup.Children.Add(actions);
         setup.Children.Add(T("HyperEmu checks GitHub on launch. Updates download automatically for installed components. Approve driver changes in Windows.", 14, Soft));
         setup.Children.Add(T("Start hides the physical controller. It stays hidden after exit. Close other mappers and restart Playnite after first use.", 14, Soft));
         note.Margin = new Thickness(0, 3, 0, 6); DockPanel.SetDock(note, Dock.Bottom); frame.Children.Add(note); frame.Children.Add(scroller);
-        Section(0); Desktop();
+        PrepareLayout(); Section(0); Desktop();
+        if (!preview || Environment.GetCommandLineArgs().Contains("--wide")) WindowState = WindowState.Maximized;
         Closing += (_, e) => { if (!testing && !quitting && opt.Tray) { e.Cancel = true; HideTray(); return; } wanted = false; ReleaseScene(); if (session != null) { closing = true; e.Cancel = true; session.Cancel(); } };
         Loaded += (_, _) => { if (preview) Dispatcher.InvokeAsync(Preview, DispatcherPriority.ApplicationIdle); else { if (Environment.GetCommandLineArgs().Contains("--tray")) HideTray(); else Reveal(outer); Check(true); } };
     }
@@ -143,6 +138,7 @@ partial class MainWindow : Window
     {
         if (busy) return;
         Lock(true); note.Text = "Checking releases…"; rows.Children.Clear(); try { health.Text = await Task.Run(Pad.Health); } catch (Exception e) { health.Text = e.Message; }
+        deviceHealth.Text = string.Join("   ·   ", Component.All.Select(c => c.Name + (c.Exists ? " ✓" : " missing"))) + "\n" + health.Text;
         var messages = new List<string>();
         foreach (var c in Component.All)
         {

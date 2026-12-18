@@ -12,6 +12,10 @@
 
 HyperEmu is independent of these projects. Drivers and VIIPER come from the respective upstream repositories.
 
+## Interface artwork
+
+The folded H mark, Aurora wallpaper and controller showcase artwork are included with the HyperEmu interface. The background and controller illustrations were generated for this project. Product names, controller designs and logos belong to their respective owners. HyperEmu is independent of Sony and Microsoft.
+
 ## Optional artwork
 
 The optional models have separate terms. The public source repository excludes these assets.

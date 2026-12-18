@@ -59,9 +59,9 @@ partial class Model : Viewport3D
     public void Reset() { previous = null; Pose = Quaternion.Identity; for (int i = 1; i < 19; i++) { parts[i].Transform = Transform3D.Identity; glow[i].Opacity = 0; } }
     public static List<(int, MeshGeometry3D)> ReadMeshes(CancellationToken token, int variant = 0)
     {
-        if (variant == 0 && !File.Exists(Path.Combine(AppContext.BaseDirectory, "Pad.mesh"))) return StandardMesh();
+        if (variant == 0 && !File.Exists(Path.Combine(Component.Assets, "Pad.mesh"))) return StandardMesh();
         var meshes = new List<(int, MeshGeometry3D)>();
-        using var r = new BinaryReader(new GZipStream(File.OpenRead(Path.Combine(AppContext.BaseDirectory, variant == 1 ? "Xbox.mesh" : variant == 2 ? "DS4.mesh" : "Pad.mesh")), CompressionMode.Decompress));
+        using var r = new BinaryReader(new GZipStream(File.OpenRead(Path.Combine(Component.Assets, variant == 1 ? "Xbox.mesh" : variant == 2 ? "DS4.mesh" : "Pad.mesh")), CompressionMode.Decompress));
 
         for (int k = r.ReadInt32(); k > 0; k--)
         {
@@ -146,7 +146,7 @@ partial class Model : Viewport3D
                 string tex = mat == 21 ? "Xbox.png" : "PS" + mat + ".png";
                 if (!tones.TryGetValue(tex, out brush!))
                 {
-                    var bitmap = new BitmapImage(); bitmap.BeginInit(); bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache; bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.UriSource = new Uri(Path.Combine(AppContext.BaseDirectory, tex)); bitmap.EndInit(); bitmap.Freeze();
+                    var bitmap = new BitmapImage(); bitmap.BeginInit(); bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache; bitmap.CacheOption = BitmapCacheOption.OnLoad; bitmap.UriSource = new Uri(Path.Combine(Component.Assets, tex)); bitmap.EndInit(); bitmap.Freeze();
                     brush = new ImageBrush(bitmap) { TileMode = TileMode.Tile, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, 1, 1) };
                     brush.Freeze(); tones.Add(tex, brush);
                 }

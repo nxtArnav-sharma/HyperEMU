@@ -6,14 +6,15 @@ using System.Text.RegularExpressions;
 
 record Component(string Name, string Repo, string Pattern, string PathName)
 {
-    public static readonly string Root = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperEmu")).FullName;
+    public static readonly string Root = Directory.CreateDirectory(File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag")) ? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Config")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HyperEmu")).FullName;
+    public static readonly string Assets = File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.flag")) ? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Assets")) : AppContext.BaseDirectory;
     static string PF = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
     public static Component[] All = [
     new("USBip","vadimgrn/usbip-win2",@"^USBip-[\d.]+-x64\.exe$",PF+@"\USBip\usbip.exe"),
  new("HidHide","nefarius/HidHide",@"^HidHide_[\d.]+_x64\.exe$",PF+@"\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe"),
  new("VIIPER","Alia5/VIIPER","^viiper-windows-amd64\\.exe$",Root+@"\viiper.exe")];
     public static string Sha(string p) { using var f = File.OpenRead(p); return Convert.ToHexString(SHA256.HashData(f)); }
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90), DefaultRequestHeaders = { { "User-Agent", "HyperEmu/2.1" } } };
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90), DefaultRequestHeaders = { { "User-Agent", "HyperEmu/2.2" } } };
     public string Hash = "", Url = "", Tag = "";
     public Version Latest = new();
     public bool Exists => File.Exists(PathName);

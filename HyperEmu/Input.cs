@@ -34,7 +34,7 @@ class Options
         try
         {
             var v = JsonSerializer.Deserialize<Options>(File.ReadAllText(Config));
-            if (v != null && v.Zero.Length == 4 && v.Bias.Length == 3 && v.View is >= 0 and <= 2) return v;
+            if (v != null && v.Appearance is >= 0 and <= 2 && v.Zero.Length == 4 && v.Bias.Length == 3 && v.View is >= 0 and <= 2) return v;
         }
         catch (Exception e) { Log(e.Message); }
         return new();

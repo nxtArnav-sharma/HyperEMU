@@ -31,7 +31,8 @@ partial class MainWindow
     }
     void LayoutStage()
     {
-        stage.Height = Math.Clamp(Math.Min(ActualHeight - (full ? 190 : 510), (ActualWidth - 104) / 1.55), 218, 910);
+        ArrangePages();
+        stage.Height = Math.Clamp(Math.Min(ActualHeight - (full ? 190 : wide ? 310 : 550), (Math.Min(ActualWidth - 56, 1720) - (wide && !full ? 460 : 46)) / 1.55), 200, 980);
         surface.Width = stage.Height * 435 / 282;
         double radius = WindowState == WindowState.Maximized ? 0 : 10;
         backdrop.Clip = new RectangleGeometry(new Rect(0, 0, backdrop.ActualWidth, backdrop.ActualHeight), radius, radius);
@@ -161,9 +162,9 @@ partial class MainWindow
         {
             if (Environment.GetCommandLineArgs().Contains("--pages"))
             {
-                dark = false; Theme(); Capture("controller.png"); Section(1); Capture("calibration.png"); Section(2); Capture("settings.png");
+                dark = true; Theme(); Capture("controller-dark.png"); dark = false; Theme(); Capture("controller.png"); Section(1); Capture("calibration.png"); Section(2); Capture("settings.png");
                 foreach (var component in Component.All) DriverRow(component, "Missing", component.Name == "VIIPER" ? "Install" : "Download");
-                backdrop.UpdateLayout(); scroller.ScrollToEnd(); backdrop.UpdateLayout(); Capture("setup.png");
+                backdrop.UpdateLayout(); scroller.ScrollToEnd(); backdrop.UpdateLayout(); Capture("setup.png"); dark = true; Theme(); Capture("setup-dark.png"); dark = false; Theme();
                 Section(3); Capture("credits.png"); dark = true; Theme(); Capture("credits-dark.png");
                 Section(0); Compact(); backdrop.UpdateLayout(); Capture("compact.png"); Compact(); opt.View = 2; LoadStill(); dark = true; Theme(); Capture("ps4.png"); opt.View = 1; LoadStill(); Capture("xbox.png"); return;
             }

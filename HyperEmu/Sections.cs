@@ -142,7 +142,7 @@ partial class MainWindow
     void BuildSettings()
     {
         var general = Block(setup, "Preferences");
-        Choice(general, "Appearance", ["System", "Light", "Dark"], opt.Appearance, x => { opt.Appearance = x; Appearance(); });
+        appearance = Btn("", () => SetMode((opt.Appearance + 1) % 3)); appearance.Content = labels[opt.Appearance]; general.Children.Add(Row(T("Appearance"), appearance, 9));
         Choice(general, "Close to tray", ["Off", "On"], opt.Tray ? 1 : 0, x => opt.Tray = x == 1);
         Choice(general, "Start minimized with Windows", ["Off", "On"], StartupEnabled() ? 1 : 0, x => Startup(x == 1));
         Choice(general, "Reconnect automatically", ["Off", "On"], opt.Reconnect ? 1 : 0, x => opt.Reconnect = x == 1);
@@ -160,7 +160,7 @@ partial class MainWindow
         {
             var actions = new StackPanel { Orientation = Orientation.Horizontal };
             var choose = Btn(names[rule.Output], () => { int i = opt.Games.IndexOf(rule); opt.Games[i] = rule with { Output = (rule.Output + 1) % 3 }; Rules(); Save(); });
-            actions.Children.Add(choose); actions.Children.Add(Btn("×", () => { opt.Games.Remove(rule); Rules(); Save(); }));
+            choose.Margin = new Thickness(0, 0, 8, 0); actions.Children.Add(choose); actions.Children.Add(Btn("×", () => { opt.Games.Remove(rule); Rules(); Save(); }));
             profiles.Children.Add(Row(T(System.IO.Path.GetFileName(rule.ProcessName)), actions, 6));
         }
     }
@@ -174,7 +174,7 @@ partial class MainWindow
     static bool HasAsset(int id)
     {
         string[] names = ["Pad.mesh", "Xbox.mesh", "DS4.mesh"];
-        bool Present(string file) => File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, file));
+        bool Present(string file) => File.Exists(System.IO.Path.Combine(Component.Assets, file));
         return Present(names[id]) && (id == 0 || (Present("Poster" + id + ".png") && (id == 1 ? Present("Xbox.png") : Enumerable.Range(31, 8).All(i => Present("PS" + i + ".png")))));
     }
     void SwitchModel()
@@ -187,22 +187,11 @@ partial class MainWindow
     {
         if (!HasAsset(opt.View)) opt.View = Enumerable.Range(0, 3).FirstOrDefault(HasAsset);
         bool available = HasAsset(opt.View);
-        changeView.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
-        changeView.Content = models[opt.View] + "  ⇄";
+        changeView.Visibility = Visibility.Visible;
+        changeView.Content = available ? models[opt.View] + "  ⇄" : "Motion preview";
         changeView.IsEnabled = Enumerable.Range(0, 3).Count(HasAsset) > 1;
         string image = opt.View == 0 ? "Still.png" : "Poster" + opt.View + ".png";
-        string path = System.IO.Path.Combine(AppContext.BaseDirectory, image);
-        still.Source = available && File.Exists(path) ? new System.Windows.Media.Imaging.BitmapImage(new Uri(path)) : standardStill.Value;
+        string path = System.IO.Path.Combine(Component.Assets, image);
+        still.Source = available && File.Exists(path) ? new System.Windows.Media.Imaging.BitmapImage(new Uri(path)) : Aurora.Pad(3);
     }
-    static readonly Lazy<ImageSource> standardStill = new(() =>
-    {
-        var view = new Model(Model.StandardMesh());
-        view.Measure(new Size(435, 282));
-        view.Arrange(new Rect(0, 0, 435, 282));
-        view.UpdateLayout();
-        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(870, 564, 192, 192, PixelFormats.Pbgra32);
-        bmp.Render(view);
-        bmp.Freeze();
-        return bmp;
-    });
 }

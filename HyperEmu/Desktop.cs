@@ -31,7 +31,7 @@ partial class MainWindow
         if (compact)
         {
             previous = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds; before = WindowState; WindowState = WindowState.Normal; MinWidth = 390; MinHeight = 152;
-            Width = 460; Height = 174; Section(0); home.Visibility = Visibility.Collapsed; SyncMotion();
+            Width = 552; Height = 174; Section(0); home.Visibility = Visibility.Collapsed; SyncMotion();
         }
         else
         {
@@ -40,7 +40,7 @@ partial class MainWindow
         }
         strip.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         mini.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        small.Content = compact ? "Expand" : "Compact"; ReadMeters();
+        theme.Visibility = compact ? Visibility.Collapsed : Visibility.Visible; small.Content = compact ? "Expand" : "Compact"; ReadMeters();
     }
     StackPanel mini = new();
 
@@ -51,8 +51,8 @@ partial class MainWindow
         if (compact) return; full = !full;
         if (full) { before = WindowState; WindowState = WindowState.Maximized; }
         else WindowState = before;
-        foreach (var e in new UIElement[] { titlebar, choicePanel, bottom }) e.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
-        expand.Content = full ? "Exit" : "⛶"; LayoutStage();
+        foreach (var e in new UIElement[] { titlebar, strip, choicePanel, connection }) e.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        expand.Content = full ? "Exit" : "⛶"; ArrangePages(); LayoutStage();
     }
     void HideTray()
     {
@@ -60,7 +60,7 @@ partial class MainWindow
     }
     void ShowApp()
     {
-        Show(); WindowState = WindowState.Normal; Activate(); SyncMotion();
+        Show(); WindowState = compact ? WindowState.Normal : WindowState.Maximized; Activate(); SyncMotion();
         if (section == 1) { meters.Start(); if (session == null) BeginWatch(); }
     }
     void ExitApp() { quitting = true; Close(); }
@@ -89,6 +89,7 @@ partial class MainWindow
         SystemEvents.UserPreferenceChanged += AppearanceChanged;
         pulse.Tick += (_, _) => { if (IsVisible && WindowState != WindowState.Minimized) ReadMeters(); AutoGames(); };
         meters.Tick += (_, _) => ReadMeters();
+        Activated += (_, _) => { var mode = Aurora.Mode(Component.Root, opt.Appearance); if (mode != opt.Appearance) { opt.Appearance = mode; appearance.Content = labels[mode]; Appearance(); } };
         pulse.Start();
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape && full) Fullscreen(); };
         StateChanged += (_, _) =>
