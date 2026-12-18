@@ -21,3 +21,4 @@ App/
 
 !Brand/*.png
 out/
+!Installer/Sky.png

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <AssemblyName>HyperEmuSetup</AssemblyName>
+    <Product>HyperEmu</Product>
+    <Version>2.2.7</Version>
+    <Authors>Lesserkeyofsolomon/ArnavSharma</Authors>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <DefineConstants>$(DefineConstants);INSTALLED</DefineConstants>
+    <StartupObject>SetupWindow</StartupObject>
+    <ApplicationIcon>../HyperEmu/HyperEmu.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="HidSharp" Version="2.6.4"/>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms"/>
+    <Compile Include="../HyperEmu/*.cs"/>
+    <Resource Include="Sky.png"/>
+    <Compile Include="../Launcher/Updates.cs;../Launcher/Window.cs;../Launcher/Actions.cs"/>
+    <EmbeddedResource Include="../Launcher/public.key.txt" LogicalName="PublicKey"/>
+    <EmbeddedResource Include="../LICENSE;../CREDITS.md;../HyperEmu/HidSharp-LICENSE.txt" LogicalName="%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT" LogicalName="Runtime-LICENSE.txt"/>
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT" LogicalName="Runtime-NOTICES.txt"/>
+    <EmbeddedResource Include="$(NuGetPackageRoot)microsoft.windowsdesktop.app.runtime.win-x64/10.0.16/LICENSE" LogicalName="Desktop-LICENSE.txt"/>
+  </ItemGroup>
+  <Import Project="../Brand/Brand.targets"/>
+</Project>

@@ -8,6 +8,7 @@ partial class Launcher
 {
     void Try(Action f) { try { f(); } catch (Exception e) { Status(e.Message); } }
     void Status(string text) { status.Text = text; status.ToolTip = text; }
+#if !INSTALLED
     void Buttons()
     {
         if (Updates.Running) Status("HyperEmu is running. Exit from the tray before updating.");
@@ -65,6 +66,7 @@ partial class Launcher
         catch (Exception e) { Status(e.Message); }
         finally { busy = false; Buttons(); }
     }
+#endif
     void Menu(bool prefs, bool changelog = false) => BuildMenu(prefs, changelog).IsOpen = true;
 
     ContextMenu BuildMenu(bool prefs, bool changelog)
@@ -116,6 +118,7 @@ partial class Launcher
             Item((quick ? "✓   " : "") + "Quick launch", () => Toggle("quick", quick = !quick));
             Item((reduced ? "✓   " : "") + "Reduce motion", () => { Toggle("reduce", reduced = !reduced); Clock(); });
             Item(paused ? "Resume showcase" : "Pause showcase", () => { paused = !paused; Clock(); });
+#if !INSTALLED
             Item("Import previous settings", () =>
             {
                 if (Updates.Running) throw new IOException("Exit HyperEmu from the tray first.");
@@ -124,17 +127,26 @@ partial class Launcher
                 foreach (var name in new[] { "options.json", "output.txt" }) { var src = Path.Combine(old, name); if (File.Exists(src) && !File.Exists(Flag(name))) File.Copy(src, Flag(name)); }
                 Status("Imported available settings without replacing existing files.");
             });
+#endif
         }
         else
         {
+#if INSTALLED
+            Item("Copy installation folder path", () => Clipboard.SetText(Updates.Root));
+            Item("Verify files and check updates", () => _ = Check(), !busy);
+            Item("Launch current version", Open, ready && !busy);
+            Item("Repair installation", Repair, !busy && !Updates.Running);
+#else
             Item("Copy portable folder path", () => Clipboard.SetText(Updates.Root));
             Item("Verify files and check updates", () => _ = Check(), !busy);
             Item("Launch current version", Open, !busy && ready);
             Item("Repair app", () => { ready = false; Run(); }, loadedFeed && !busy && !Updates.Running);
             Item("Roll back app", () => { Updates.Switch(Updates.Previous); quick = false; Toggle("quick", false); _ = Check(); }, !busy && Directory.Exists(Updates.Previous) && !Updates.Running);
+#endif
         }
         return menu;
     }
+#if !INSTALLED
     static async Task CheckFeed()
     {
         var json = await Updates.Check(); var p = Updates.Verify(json); var launcher = await Updates.Download("HyperEmu.Launcher.exe", p.Launcher, _ => { });
@@ -143,4 +155,5 @@ partial class Launcher
         var a = Updates.Prepare(json, zip); Updates.Validate(a);
         File.WriteAllText("feed-test.txt", "Verified " + p.Version + " from " + p.Source);
     }
+#endif
 }

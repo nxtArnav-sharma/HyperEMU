@@ -24,7 +24,7 @@ partial class Launcher : Window
     readonly bool preview;
     bool dark, paused, reduced, quick, busy, ready, update, loadedFeed;
     int mode, slide, tab;
-    string manifest = "", notes = "A new look and portable updates.";
+    string manifest = "", notes = "Controller profiles, motion tracking and driver management.";
     Point? anchor;
     AxisAngleRotation3D? tilt;
     readonly (string a, string b, string c, int image)[] slides = [
@@ -37,6 +37,10 @@ partial class Launcher : Window
     static string Flag(string name) => Path.Combine(Updates.Config, name);
     bool testMotion;
     bool Motion => testMotion || !preview && !reduced && SystemParameters.ClientAreaAnimation;
+#if INSTALLED
+    const string Edition = "Installed edition";
+#else
+    const string Edition = "Portable edition";
     [STAThread]
     static void Main(string[] args)
     {
@@ -49,6 +53,7 @@ partial class Launcher : Window
         }
         catch (Exception e) { Environment.ExitCode = 1; if (args.Length > 0) File.WriteAllText("launcher-error.log", e.ToString()); else MessageBox.Show(e.Message, "HyperEmu"); }
     }
+#endif
     T Put<T>(T item, double x, double y) where T : FrameworkElement
     {
         Canvas.SetLeft(item, x); Canvas.SetTop(item, y); page.Children.Add(item); return item;
@@ -91,10 +96,10 @@ partial class Launcher : Window
         newsHead = Text("", 63, 455, 19, ink, FontWeights.SemiBold);
         var link = Btn("View changelog   ↗", 50, 484, 169, 41, () => { if (tab == 0) Menu(false, true); else _ = Check(); }, 16, true); link.Foreground = accent;
         newsLink = new TextBlock { Text = "View changelog   ↗" }; link.Content = newsLink;
-        more = Btn("•••", 770, 489, 56, 55, () => Menu(false)); more.ToolTip = "Manage portable edition";
+        more = Btn("•••", 770, 489, 56, 55, () => Menu(false)); more.ToolTip = "Manage " + Edition;
         launch = Btn("▶   Launch HyperEmu", 838, 489, 250, 55, Run, 20); launch.Foreground = onAccent; launch.Background = accent;
         Put(new Border { Background = glass, BorderBrush = edge, BorderThickness = new Thickness(0, 1, 0, 0), Width = 1120, Height = 58 }, 0, 592);
-        Text("▱   Portable edition", 37, 607, 17, ink, FontWeights.Medium);
+        Text("▱   " + Edition, 37, 607, 17, ink, FontWeights.Medium);
         status = Text("Checking GitHub…", 285, 608, 16, ink); status.Width = 700; status.TextAlignment = TextAlignment.Right; status.TextTrimming = TextTrimming.CharacterEllipsis;
         version = Text("·   v" + Updates.VersionText, 1001, 608, 16, muted);
         Put(new Border { Width = 1120, Height = 650, BorderBrush = edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(21), IsHitTestVisible = false }, 0, 0);

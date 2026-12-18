@@ -158,7 +158,7 @@ partial class MainWindow
  $path=Join-Path $env:LOCALAPPDATA 'HyperEmu\playnite.active'
  [IO.File]::WriteAllText($path,'active')
  if(-not (Get-Process -Name HyperEmu -ErrorAction SilentlyContinue)){
- Start-Process -FilePath '" + Environment.ProcessPath!.Replace("'", "''") + @"' -ArgumentList '--tray'
+ Start-Process -FilePath '" + StartupTarget.Replace("'", "''") + @"' -ArgumentList '--tray'
  }
 }
 function OnGameStopped {
@@ -173,16 +173,34 @@ function OnApplicationStopped { OnGameStopped }
         }
         catch (Exception e) { Notify(e.Message); }
     }
+    static string StartupTarget =>
+#if INSTALLED
+        Installation.App(AppContext.BaseDirectory);
+#else
+        Environment.ProcessPath!;
+#endif
     static string shortcut = Environment.GetFolderPath(Environment.SpecialFolder.Startup) + @"\HyperEmu.lnk";
-    bool StartupEnabled() => File.Exists(shortcut);
+    bool StartupEnabled()
+    {
+        if(!File.Exists(shortcut))return false;
+        try
+        {
+            dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            string target=shell.CreateShortcut(shortcut).TargetPath;
+            return string.Equals(target,StartupTarget,StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
     void Startup(bool on)
     {
         try
         {
-            if (!on) { File.Delete(shortcut); return; }
+            if (File.Exists(shortcut) && !StartupEnabled()) throw new IOException("Another HyperEmu edition owns this startup shortcut.");
+            if (!on) { if(File.Exists(shortcut))File.Delete(shortcut); return; }
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(shortcut)!);
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
             dynamic link = shell.CreateShortcut(shortcut);
-            link.TargetPath = Environment.ProcessPath; link.Arguments = "--tray"; link.WorkingDirectory = AppContext.BaseDirectory; link.Save();
+            link.TargetPath = StartupTarget; link.Arguments = "--tray"; link.WorkingDirectory = AppContext.BaseDirectory; link.Save();
         }
         catch (Exception e) { Notify(e.Message); }
     }

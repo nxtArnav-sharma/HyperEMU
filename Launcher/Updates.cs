@@ -7,20 +7,37 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Reflection;
 
+#if INSTALLED
+record Package(string Version, string Edition, string Setup, string Source, string Notes);
+#else
 record Package(string Version, string Launcher, string App, string Source, string Notes);
+#endif
 record Envelope(string Data, string Signature);
 static class Updates
 {
+#if INSTALLED
+    internal const string Host = "https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/installer/";
+    internal static string Root => AppContext.BaseDirectory;
+    internal static string Config => Component.Root;
+    internal static string Cache => Path.Combine(Config, "InstallerUpdates");
+    internal static string Exe => Installation.ClientPath(Root);
+#else
     internal const string Host = "https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/portable/";
     internal static string Root = AppContext.BaseDirectory;
     internal static string App => Path.Combine(Root, "App");
     internal static string Config => Path.Combine(Root, "Config");
     internal static string Cache => Path.Combine(Root, "Updates");
     internal static string Exe => Path.Combine(App, "HyperEmu.exe");
+#endif
     internal static string Self => Environment.ProcessPath!;
     internal static string VersionText => Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
     internal static bool Running { get { if (!Mutex.TryOpenExisting(@"Local\HyperEmu.Single", out var m)) return false; m.Dispose(); return true; } }
-    static readonly HttpClient http = new(GitHubTransport.Create()) { Timeout = TimeSpan.FromSeconds(45), MaxResponseContentBufferSize = 65536, DefaultRequestHeaders = { { "User-Agent", "HyperEmu-Portable/" + VersionText }, { "Cache-Control", "no-cache" } } };
+#if INSTALLED
+    const string Agent = "HyperEmu-Installed/";
+#else
+    const string Agent = "HyperEmu-Portable/";
+#endif
+    static readonly HttpClient http = new(GitHubTransport.Create()) { Timeout = TimeSpan.FromSeconds(45), MaxResponseContentBufferSize = 65536, DefaultRequestHeaders = { { "User-Agent", Agent + VersionText }, { "Cache-Control", "no-cache" } } };
     internal static string Hash(string path) { using var s = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(s)); }
     internal static Package Verify(string json)
     {
@@ -30,7 +47,12 @@ static class Updates
         byte[] data = Convert.FromBase64String(e.Data);
         if (!key.VerifyData(data, Convert.FromBase64String(e.Signature), HashAlgorithmName.SHA256)) throw new CryptographicException("Update signature rejected.");
         var p = JsonSerializer.Deserialize<Package>(data) ?? throw new InvalidDataException();
+#if INSTALLED
+        if (p.Edition != "HyperEmu.Windows.x64" || !Version.TryParse(p.Version, out _) ||
+            p.Setup is not {Length:64} || !p.Setup.All(Uri.IsHexDigit)) throw new InvalidDataException("Invalid installed edition update.");
+#else
         if (!Version.TryParse(p.Version, out _) || p.App.Length != 64 || p.Launcher.Length != 64) throw new InvalidDataException();
+#endif
         return p;
     }
     internal static async Task<string> Check()
@@ -41,6 +63,7 @@ static class Updates
         if (Version.Parse(p.Version) < Version.Parse(VersionText)) throw new InvalidDataException("Older feed ignored.");
         return json;
     }
+#if !INSTALLED
     internal static string Bundle(string dir) => Path.Combine(dir, "HyperEmu.zip");
     internal static string Receipt(string dir) => Path.Combine(dir, "manifest.json");
     internal static Package Local(string dir)
@@ -66,6 +89,7 @@ static class Updates
             if ((File.GetAttributes(f) & FileAttributes.ReparsePoint) != 0 || (!expected.Contains(Path.GetFileName(f)) && f != Bundle(dir) && f != Receipt(dir))) throw new InvalidDataException("Unexpected file in app folder.");
         }
     }
+#endif
     internal static async Task<string> Download(string file, string hash, Action<int> report)
     {
         Directory.CreateDirectory(Cache);
@@ -93,6 +117,7 @@ static class Updates
         if (Hash(path) != hash) { File.Delete(path); throw new InvalidDataException("Update checksum rejected."); }
         return path;
     }
+#if !INSTALLED
     internal static string Prepare(string json, string zip)
     {
         var dir = Directory.CreateDirectory(Path.Combine(Cache, Guid.NewGuid().ToString("N"))).FullName;
@@ -134,4 +159,5 @@ static class Updates
         var old = Path.Combine(dir, "previous.exe"); File.Replace(next, target, old);
         try { Process.Start(target); } catch { File.Move(old, target, true); throw; }
     }
+#endif
 }
