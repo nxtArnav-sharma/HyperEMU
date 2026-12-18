@@ -2,7 +2,7 @@
 <PropertyGroup>
 <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
 <UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
-<RuntimeIdentifier>win-x64</RuntimeIdentifier><ApplicationIcon>HyperEmu.ico</ApplicationIcon><Version>2.2.4</Version>
+<RuntimeIdentifier>win-x64</RuntimeIdentifier><ApplicationIcon>HyperEmu.ico</ApplicationIcon><Version>2.2.6</Version>
 <Product>HyperEmu</Product>
 <Authors>Lesserkeyofsolomon/ArnavSharma</Authors>
 <Company>Lesserkeyofsolomon/ArnavSharma</Company>
