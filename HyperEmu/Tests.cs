@@ -40,6 +40,25 @@ static class Tests
                 Test(motion.Apply(report, 0, true).IsIdentity, "recenter");
                 Array.Clear(report);
             }
+            Test(!Pad.FullReport(true, 1) && Pad.FullReport(true, 17) && Pad.FullReport(false, 1), "reject stale Bluetooth motion");
+            foreach (bool calibrated in new[] { false, true })
+            {
+                var gyro = new Motion();
+                int[] resting = [-3, -42, -9];
+                int[] bias = calibrated ? resting : [0, 0, 0];
+                gyro.Apply(report, 0, true, bias);
+                BitConverter.GetBytes((short)8066).CopyTo(report, 21);
+                for (int i = 0; i < 12000; i++)
+                {
+                    for (int j = 0; j < 3; j++)
+                        BitConverter.GetBytes((short)(resting[j] + i % 3 - 1)).CopyTo(report, 13 + j * 2);
+                    gyro.Apply(report, .005, false, bias, 25);
+                }
+                Test(gyro.Apply(report, 0, false, bias).IsIdentity, "stationary gyro, calibrated=" + calibrated);
+                BitConverter.GetBytes((short)1473).CopyTo(report, 13);
+                for (int i = 0; i < 200; i++) gyro.Apply(report, .005, false, bias);
+                Test(Math.Abs(gyro.Apply(report, 0, false, bias).Angle - 90) < .1, "turn after zeroing");
+            }
             var d = new byte[64]; d[0] = 1; Array.Fill(d, (byte)128, 1, 4); d[5] = 8;
             var device = new Pad(); var alerts = new List<int>(); device.Low = n => alerts.Add(n);
             var sample = (byte[])d.Clone(); sample[1] = 132; sample[30] = 1; device.ProcessReport(sample, true, .1);

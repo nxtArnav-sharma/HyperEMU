@@ -58,7 +58,7 @@ class Options
         return Part(16) << 16 | Part(8) << 8 | Part(0);
     }
 }
-record Sample(byte[] Raw, int Battery, bool Wireless, double Hz, long Time);
+record Sample(byte[] Raw, int Battery, bool Wireless, double Hz, long Time, bool HasMotion);
 class IdleStop : Exception { public IdleStop() : base("Idle timeout. Controller session stopped.") { } }
 partial class Pad
 {
@@ -84,14 +84,14 @@ partial class Pad
         raw[i + 1] = (byte)Math.Clamp((int)Math.Round(128 + x * scale), 0, 255);
         raw[i + 2] = (byte)Math.Clamp((int)Math.Round(128 + y * scale), 0, 255);
     }
-    public void ProcessReport(Span<byte> d, bool bt, double now)
+    public void ProcessReport(Span<byte> d, bool bt, double now, bool hasMotion = true)
     {
         int batt = Math.Clamp(((d[30] & 15) + ((d[30] & 16) == 0 ? 1 : 0)) * 10, 0, 100);
         reports++;
         if (now - periodStart >= 1) { hz = reports / (now - periodStart); periodStart = now; reports = 0; }
         if (now - lastStats >= (Calibrating ? .033 : .5) || Stats == null)
         {
-            Stats = new(d[..25].ToArray(), batt, bt, hz, Environment.TickCount64); lastStats = now;
+            Stats = new(d[..25].ToArray(), batt, bt, hz, Environment.TickCount64, hasMotion); lastStats = now;
             if (!bt || (d[30] & 16) != 0 || batt > 20) threshold = 101;
             else if (Settings.Alerts)
             {

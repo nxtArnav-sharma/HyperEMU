@@ -58,6 +58,29 @@ partial class Pad
             finally { Stats = null; Current = null; }
         }
     }
+    // Bluetooth 0x01 contains buttons only. Windows can pad it to the maximum
+    // HID buffer length with bytes left over from a previous 0x11 report.
+    internal static bool FullReport(bool bluetooth, byte id) => id == (bluetooth ? 0x11 : 0x01);
+    sealed class ReportMode
+    {
+        double nextRequest = 1;
+        byte battery = 0x1a;
+        public bool Prepare(HidDevice dev, HidStream hid, bool bt, byte id, Span<byte> report, double now)
+        {
+            if (FullReport(bt, id)) { battery = report[30]; return true; }
+            report[10..].Clear();
+            report[30] = battery;
+            if (bt && now >= nextRequest)
+            {
+                nextRequest = now + 3;
+                var feature = new byte[dev.GetMaxFeatureReportLength()];
+                feature[0] = 2;
+                try { hid.GetFeature(feature); }
+                catch (IOException) { /* Keep forwarding basic input until extended mode returns. */ }
+            }
+            return false;
+        }
+    }
     void WatchOnce(CancellationToken token)
     {
         ResetStats();
@@ -75,7 +98,7 @@ partial class Pad
         using var hid = dev.Open(); hid.ReadTimeout = 200;
         bool bt = dev.GetMaxInputReportLength() > 64;
         if (bt) { var feature = new byte[dev.GetMaxFeatureReportLength()]; feature[0] = 2; hid.GetFeature(feature); }
-        var motion = new Motion(); var watch = Stopwatch.StartNew();
+        var mode = new ReportMode(); var motion = new Motion(); var watch = Stopwatch.StartNew();
         var data = new byte[dev.GetMaxInputReportLength()]; double last = 0, frame = 0; try
         {
             while (!token.IsCancellationRequested)
@@ -85,8 +108,10 @@ partial class Pad
                 if (n < off + 31 || data[0] is not (1 or 17)) { if (watch.Elapsed.TotalSeconds - last > 3) throw new IOException("Reconnect via USB for motion data."); continue; }
                 double now = watch.Elapsed.TotalSeconds;
                 var report = data.AsSpan(off, n - off);
-                ProcessReport(report, bt, now); Feedback(hid, bt, 0);
-                Publish(motion, report, bt, now, Math.Clamp(now - last, 0, .025), ref frame); last = now;
+                bool full = mode.Prepare(dev, hid, bt, data[0], report, now);
+                ProcessReport(report, bt, now, full); Feedback(hid, bt, 0);
+                if (full) Publish(motion, report, bt, now, Math.Clamp(now - last, 0, .025), ref frame);
+                last = now;
             }
         }
         finally { if (previousLight != -1) Rumble(hid, bt, 0, 0); }
@@ -180,7 +205,7 @@ partial class Pad
             link.Connect();
             status("Connected   ·   HidHide on");
             var watch = Stopwatch.StartNew(); double last = 0, check = 0, frame = 0;
-            var motion = new Motion();
+            var mode = new ReportMode(); var motion = new Motion();
             byte[] data = new byte[dev.GetMaxInputReportLength()];
             int prev = 0; Task? monitor = null;
             try
@@ -199,12 +224,13 @@ partial class Pad
                     int off = data[0] == 17 ? 2 : 0;
                     if (n < off + 31 || data[0] is not (1 or 17)) { if (now - last > 3) throw new IOException("Missing full DS4 reports. Reconnect via USB."); continue; }
                     var d = data.AsSpan(off, n - off);
-                    ProcessReport(d, bt, now);
+                    bool full = mode.Prepare(dev, hid, bt, data[0], d, now);
+                    ProcessReport(d, bt, now, full);
                     link.Send(Map(d, type == "xbox360"));
                     int m = Volatile.Read(ref motors);
                     Feedback(hid, bt, m); prev = m;
                     double dt = Math.Clamp(now - last, 0, .025); last = now;
-                    if (Tracking) Publish(motion, d, bt, now, dt, ref frame);
+                    if (Tracking && full) Publish(motion, d, bt, now, dt, ref frame);
                 }
             }
             finally { if (previousLight != -1) Rumble(hid, bt, 0, 0); monitor?.GetAwaiter().GetResult(); }
@@ -261,22 +287,51 @@ partial class Pad
 sealed class Motion
 {
     Quaternion pose = Quaternion.Identity;
-    Vector3D bias, filtered;
-    double still;
+    Vector3D bias, filtered, average, gravity;
+    double elapsed;
+    int samples;
+    bool initialized;
+
     public Quaternion Apply(ReadOnlySpan<byte> d, double dt, bool center, int[]? offsets = null, int smoothing = 0)
     {
         var raw = new Vector3D(BitConverter.ToInt16(d[13..]), BitConverter.ToInt16(d[15..]), BitConverter.ToInt16(d[17..]));
         if (offsets != null) raw -= new Vector3D(offsets[0], offsets[1], offsets[2]);
-        if (center) { filtered = new(); pose = Quaternion.Identity; bias = new(); still = 0; return pose; }
-        if ((raw - bias).Length < 35)
+        if (center)
         {
-            still += dt;
-            if (still > .25) bias += (raw - bias) * Math.Min(1, dt * 4);
+            pose = Quaternion.Identity;
+            filtered = bias = default;
+            samples = 0; elapsed = 0;
+            initialized = offsets != null && (offsets[0] != 0 || offsets[1] != 0 || offsets[2] != 0);
+            return pose;
         }
-        else still = 0;
-        filtered += (raw - filtered) * (smoothing == 0 ? 1 : 1 - Math.Exp(-dt / (.00065 * smoothing)));
-        var axis = filtered - bias;
-        if (axis.Length > 18) { pose *= new Quaternion(axis, axis.Length * dt / 16.4); pose.Normalize(); }
+
+        // Estimate the zero rate once per tracking session. Never integrate a
+        // candidate resting offset or learn a continuing turn as a new zero.
+        if (!initialized)
+        {
+            var accel = new Vector3D(BitConverter.ToInt16(d[19..]), BitConverter.ToInt16(d[21..]), BitConverter.ToInt16(d[23..]));
+            if (raw.Length <= 120 && accel.Length is > 6800 and < 9600)
+            {
+                if (samples == 0 || (raw - average).Length > 12 || (accel - gravity).Length > 135)
+                {
+                    samples = 0; elapsed = 0; average = raw; gravity = accel;
+                }
+                average += (raw - average) / ++samples;
+                elapsed += dt;
+                if (elapsed >= .35 && samples >= 16) { bias = average; initialized = true; }
+                return pose;
+            }
+            samples = 0; elapsed = 0;
+        }
+
+        var rate = raw - bias;
+        if (rate.Length < 12) { filtered = default; return pose; }
+        filtered += (rate - filtered) * (smoothing == 0 ? 1 : 1 - Math.Exp(-dt / (.00065 * smoothing)));
+        if (filtered.Length > 0)
+        {
+            pose *= new Quaternion(filtered, filtered.Length * dt / 16.4);
+            pose.Normalize();
+        }
         return pose;
     }
 }

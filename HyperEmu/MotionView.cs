@@ -86,6 +86,7 @@ partial class MainWindow
     void DrawFrame()
     {
         if (model == null) return;
+        if (pad.Stats is { HasMotion: false }) { info.Text = "Waiting for gyro data…"; shown = null; return; }
         if (pad.Current is not { } f) { if (shown != null) { shown = null; model.Reset(); info.Text = "Waiting for DualShock 4"; } return; }
         if (ReferenceEquals(shown, f)) return;
         if (shown == null || shown.Rotation != f.Rotation || !shown.Input.AsSpan(1, 6).SequenceEqual(f.Input.AsSpan(1, 6)) || (shown.Input[7] & 3) != (f.Input[7] & 3) || shown.Input[8] != f.Input[8] || shown.Input[9] != f.Input[9]) model.Update(f);

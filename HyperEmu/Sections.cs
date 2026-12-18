@@ -108,7 +108,7 @@ partial class MainWindow
             {
                 await Task.Delay(42);
                 if (!pad.Calibrating) { calMsg.Text = ""; return; }
-                var s = pad.Stats; if (s == null || s.Time == stamp) continue; stamp = s.Time;
+                var s = pad.Stats; if (s == null || (gyro && !s.HasMotion) || s.Time == stamp) continue; stamp = s.Time;
                 for (int j = 0; j < avg.Length; j++)
                 {
                     int n = gyro ? BitConverter.ToInt16(s.Raw, 13 + j * 2) : s.Raw[1 + j];
