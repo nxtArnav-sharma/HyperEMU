@@ -1,59 +1,121 @@
 # HyperEmu
 
-HyperEmu connects one Sony DualShock 4 to Windows games through a virtual DualSense, DualSense Edge or Xbox 360 controller. It supports USB and Bluetooth. The game decides which button prompts appear.
+**Use one DualShock 4 as a DualSense, DualSense Edge or Xbox 360 controller on Windows.** Connect over USB or Bluetooth, pick an output and save a different choice for each game.
 
-© 2026 Lesserkeyofsolomon/ArnavSharma. All rights reserved except as granted under [GNU GPLv3](LICENSE). See [Credits](CREDITS.md) for upstream authors and licenses.
+[**Download Windows setup**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/installer/HyperEmuSetup.exe) · [**Download portable launcher**](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/portable/HyperEmu.Launcher.exe) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source)
 
-## Portable edition
+![HyperEmu in dark mode with the controller viewer, virtual output selector and emulation controls](docs/controller.png)
 
-[Download HyperEmu Launcher](https://raw.githubusercontent.com/nxtArnav-sharma/HyperEMU/portable/HyperEmu.Launcher.exe) for Windows x64 with the .NET 10 Desktop Runtime. Save it in a dedicated writable folder. Exit older copies from the tray before starting. See [portable instructions](PORTABLE.md) and [package details](https://github.com/nxtArnav-sharma/HyperEMU/tree/portable).
+## Choose an edition
 
-The main branch holds source. The portable branch holds signed portable packages. The installer branch is reserved for a future installed edition.
+Both editions support Windows x64 and the same controller features. Close the other edition from the system tray before switching.
 
-## Build
+| | [Installed edition](https://github.com/nxtArnav-sharma/HyperEMU/tree/installer) | [Portable edition](https://github.com/nxtArnav-sharma/HyperEMU/tree/portable) |
+|---|---|---|
+| Best for | A regular setup on one PC | A folder you manage yourself |
+| First download | `HyperEmuSetup.exe` includes the launcher, app and .NET runtime | `HyperEmu.Launcher.exe` downloads the app on first use |
+| Prerequisites | Setup can run offline | [.NET 10 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and internet for first launch |
+| Open the app | Start menu or desktop → launcher → **Launch HyperEmu** | Open the launcher in its folder → **Launch HyperEmu** |
+| Settings and profiles | `%LOCALAPPDATA%\HyperEmu` | `Config` beside the launcher |
+| Maintenance | Rerun setup to repair or uninstall | Launcher menu for verification, repair and app rollback |
 
-Use the .NET 10 SDK on Windows x64. Run the following from the repository root.
+**New to HyperEmu?** Choose the installer. Both editions need separate Windows components for virtual output. Portable users still install system drivers on each PC.
+
+## From controller to game
+
+HyperEmu reads your physical DualShock 4, sends input to a virtual controller through VIIPER and USBip, and uses HidHide to keep games from receiving the same input twice. Only one virtual output runs at a time.
+
+| Choose | When to use it |
+|---|---|
+| **DualSense** | Start here if a game supports a PS5 controller on PC and you want PlayStation prompts. |
+| **DualSense Edge** | Use this when a game explicitly recognizes the Edge device. The physical controls are still those of your DS4. |
+| **Xbox 360** | Choose this for XInput games or when a game ignores both Sony outputs. Expect Xbox prompts in many titles. |
+
+**The game chooses the button icons.** A game that only reads XInput may ignore both PlayStation outputs. Changing the 3D viewer does not change the virtual controller. HyperEmu does not replace game textures or patch game files.
+
+## First session
+
+1. Close the game, Playnite and other controller mappers. If Steam Input is also mapping this controller, disable it for the game.
+2. Launch HyperEmu and open **Settings → Drivers & updates**. Download any missing **USBip** and **HidHide** installers. Run the verified files selected in Explorer and approve the Windows prompts. Restart Windows if requested.
+3. Return to Settings, install **VIIPER** and select **Refresh**. Confirm that all three components are detected.
+4. Plug in a USB data cable or pair the DS4 through Windows Bluetooth. To enter pairing mode, hold **SHARE + PS** until the lightbar flashes.
+5. In **Controller**, choose the virtual output and select **Start emulation**. Once connected, open the game. Restart Playnite after the first setup so it refreshes its controller list.
+
+> [!IMPORTANT]
+> HidHide keeps the physical DS4 hidden after you stop emulation or exit. USB and Bluetooth use different device IDs, so start emulation once for each connection you use. To play directly with the physical pad again, clear that DS4 in HidHide Configuration Client and reconnect it. Leave the virtual controller visible.
+
+## Tune the controller
+
+![Light mode calibration page with separate stick deadzones, gyro calibration, motor tests and lightbar controls](docs/calibration.png)
+
+| Goal | Controls |
+|---|---|
+| Stop a character walking on its own | Release both sticks and select **Center sticks**. Raise the affected stick's deadzone only until the movement stops. |
+| Steady the motion preview | Lay the pad flat, select **Calibrate gyro**, then use **Recenter** while level. Gyro smoothing affects the preview. Relative rotation can drift over time. |
+| Check vibration | Use **Test heavy** and **Test light** to pulse each motor for 450 ms. Adjust the strengths independently. |
+| Adjust the lightbar | Choose a color, battery mode or off, then set brightness. Bluetooth battery readings are approximate. |
+| Reduce rendering work | **Stop motion** releases the live scene while emulation continues. Compact view, minimizing, tray mode and leaving the page also suspend the 3D preview. |
+
+**Start motion** works without emulation. Drag to orbit, scroll to zoom and expand the viewer for a larger view. Press **Esc** to return. The public build includes a procedural 3D controller. The input report interval shown in Calibration measures reports reaching the app, not end-to-end game latency.
+
+## Automate a game setup
+
+Suppose one game supports DualSense and another only accepts Xbox input. In **Settings → Games**, select **Add game** for each game executable. Click the assigned output to cycle through the three choices. Use the executable that stays running during play. Profiles match the full path.
+
+- **Standalone games.** Keep HyperEmu running in the tray. An automatic session ends when the matched game exits. Manual sessions take precedence. For games that only scan controllers at startup, start emulation before opening the game.
+- **Playnite.** Enable the integration and restart Playnite. HyperEmu adds a PowerShell extension to the per-user Playnite Extensions folder. It can start HyperEmu minimized when a game launches. Restart Playnite again after disabling the integration.
+- **Desktop.** Choose light, dark or Windows appearance. Enable automatic reconnection, low battery alerts, minimized startup or close to tray. Double-click the tray icon to reopen the window. Right-click it to exit.
+- **Inactivity.** The idle timeout ends the controller session and switches off its lightbar without unpairing Bluetooth. Choose **Never** for long cutscenes.
+
+## Troubleshooting
+
+| Symptom | First checks |
+|---|---|
+| Two controllers or double input | Close other mappers. In HidHide, turn off inverse mode, keep games and Playnite out of exceptions, and leave the virtual output visible. Restart the game. |
+| Controller works in HyperEmu but the game ignores it | Try Xbox 360 output and restart the game after emulation connects. |
+| DS4 missing after exit | Clear its physical device entry in HidHide and reconnect. Check the entry for the connection type in use. |
+| Driver update did not apply | Run the downloaded Windows installer, restart if prompted, then select **Refresh**. **Roll back VIIPER** restores a previous verified server when available. Windows driver rollback is separate. |
+| Launcher says HyperEmu is running | Exit from the tray, including any other edition, before updating or repairing. |
+
+**Settings → Local diagnostics** opens the active data folder. For a [bug report](https://github.com/nxtArnav-sharma/HyperEMU/issues), include the edition, version, USB or Bluetooth, chosen output and steps to reproduce. Review `events.log` before sharing. Remove personal paths and device identifiers. Keep `server.json` private.
+
+## Updates and system changes
+
+The launcher checks its own branch for a signed manifest and verifies the downloaded files against SHA-256 digests. The initial Windows executables do not carry a trusted Authenticode publisher certificate. See the [installer](https://github.com/nxtArnav-sharma/HyperEMU/tree/installer) and [portable](https://github.com/nxtArnav-sharma/HyperEMU/tree/portable) pages for current hashes and exact source revisions.
+
+The app separately checks upstream GitHub releases for installed components. Downloads are checked against upstream SHA-256 digests. Windows driver changes require approval. VIIPER runs locally on loopback ports `32541` and `32542`. Rolling back VIIPER pauses automatic replacement until a manual update.
+
+## Build from source
+
+Use Windows x64 and the .NET 10 SDK. From the repository root, build the standalone development app with PowerShell.
 
 ```powershell
-dotnet publish HyperEmu/HyperEmu.csproj -c Release -o App
+dotnet publish HyperEmu/HyperEmu.csproj -c Release -o out/App
+.\out\App\HyperEmu.exe
 ```
 
-Open `App/HyperEmu.exe` with the .NET 10 Desktop Runtime installed. The main branch is source-only. The optional high-detail controller models are not part of the GPL source distribution. The app works without them. The public build includes a simple procedural motion viewer.
+The development app requires the .NET 10 Desktop Runtime. To build a complete distribution, follow the [installed build and verification guide](Installer/README.md) or [portable build and signing guide](PORTABLE.md).
 
-## Controller
+| Source | What lives here |
+|---|---|
+| [HyperEmu](HyperEmu/) | DS4 input, output sessions, calibration, game profiles and the WPF interface |
+| [Launcher](Launcher/) | Controller showcase, launch controls and update verification |
+| [Installer](Installer/) | Setup, shortcuts, installed launcher, repair, removal and screenshot tests |
+| [Brand](Brand/) | Shared artwork, styling and GitHub transport |
 
-1. Exit DS4Windows and any other controller mapper. Close Playnite and the game before first setup.
-2. For virtual output, use Settings to download the USBip and HidHide installers and open each in Explorer. Restart Windows, install VIIPER in Settings and refresh. HyperEmu checks the existing Nexus copy against the upstream digest before reuse.
-3. Connect via USB data cable or pair in Windows Bluetooth. Select an output and click Start emulation. Restart Playnite after the first connection. If the game also uses Steam Input, avoid enabling a second mapper.
-4. When optional models are installed, the model selector cycles through available views. This changes only the viewer. The lower selector changes what games detect. Games choose their own button prompts.
-5. Start motion works without emulation. Drag to orbit, scroll to zoom and use the expand button for fullscreen. Escape returns to the regular view. Recenter with the controller level. The model shows relative rotation. Gyros may drift over time.
-6. Stop motion releases the live scene, stops the preview timer and shows a still image. Emulation can keep running. Minimize, compact view, tray and other pages also suspend 3D rendering.
+The `main` branch holds source. The `installer` and `portable` branches publish separate packages. Each package links to its matching source commit.
 
-## Calibration
+<details>
+<summary>Optional local models and development signing</summary>
 
-Opening Calibration reads the physical controller. Release both sticks before centering. Place it flat before gyro calibration. Adjust each radial deadzone just enough to cancel drift. Smoothing affects the preview. The rate and interval show input reports arriving at HyperEmu, not total game latency.
+Only use models you have permission to use. The public packages exclude the separately licensed high-detail meshes. For local builds, run the export scripts from the repository root in Blender 5.2 with script auto-execution disabled. Open the corresponding Blendkit file for `export_model.py` or `export_xbox.py`. The PS4 exporter reads `assets/DS4.glb`. Keep generated meshes, textures and stills local and rebuild after exporting.
 
-Test each motor with a 450 ms pulse. Lightbar colors apply while HyperEmu reads the device. The DualSense preview and PS4 strip follow the chosen color. Battery estimates are coarse. Bluetooth alerts use thresholds of 20%, 10% and 5%. The DS4 may skip the final threshold before discharge.
+Local builds are unsigned by default. `SignLocal.ps1` uses a temporary self-signed certificate that Windows does not trust by default.
 
-## Settings
+</details>
 
-- Close to tray keeps emulation running. Double-click the tray icon to reopen. Right-click for start, stop and exit. Optional Windows startup creates a shortcut only for the current user.
-- Idle timeout stops HyperEmu's active controller session and switches off its lightbar. It does not unpair the DS4 or force Windows to disconnect Bluetooth. Leave it at Never for games with long cutscenes.
-- Add game selects an executable. Click its assigned controller to cycle outputs. Match uses the full executable path. HyperEmu must be running for standalone game detection. Automatic sessions end after matched games exit. Manual sessions take precedence.
-- Optional Playnite integration creates a HyperEmu PowerShell extension in the standard per-user Playnite Extensions folder. Restart Playnite after switching it on or off. The extension can start HyperEmu in the tray at game launch. An executable profile can override the selected output. Some games detect controllers only during startup. Start emulation first for those games.
-- Driver checks use the official GitHub releases of nefarius/HidHide, vadimgrn/usbip-win2 and Alia5/VIIPER. SHA-256 is checked before staging updates. Driver installers still require manual Windows approval. Roll back VIIPER restores the previous verified copy after an update and pauses automatic VIIPER replacement until a manual update. Windows driver rollback is separate.
-- Local diagnostics opens the per-user HyperEmu directory. The event log rotates at 128 KiB. A Windows job object closes the private VIIPER process after an app crash. The next launch reports an interrupted session. VIIPER uses loopback ports 32541 and 32542.
+## Credits and license
 
-## HidHide
+HyperEmu adapts DS4Windows Nexus code by **EmuCores and contributors**. It uses **VIIPER** by Alia5, **HidHide** by nefarius and Eric Korff de Gidts, **USBip for Windows** by vadimgrn and **HIDSharp** by James F. Bellinger. [Full credits, upstream repositories and artwork terms](CREDITS.md).
 
-When installed, HidHide registers the current HyperEmu.exe path and hides the active DS4 instance. Enabling global hiding also affects existing device rules. USB and Bluetooth have separate IDs. Start once per connection type. Keep Playnite and games out of the HidHide exceptions list. Disable inverse mode. Stop emulation leaves hiding enabled. To use the DS4 directly after exit, uncheck that DS4 in HidHide Configuration Client and reconnect. Never hide virtual output.
-
-## Build and assets
-
-Local builds are unsigned unless you explicitly run SignLocal.ps1. That script uses a temporary self-signed certificate. Windows does not trust this certificate by default.
-
-HyperEmu adapts parts of DS4Windows Nexus by EmuCores. The Credits tab and driver setup identify upstream contributors. See [CREDITS.md](CREDITS.md).
-
-## Optional local models
-
-If you have permission to use the corresponding assets, run the Blender 5.2 export scripts from the repository root with script auto-execution disabled. Open the corresponding Blendkit file for `export_model.py` or `export_xbox.py`. The PS4 exporter reads `assets/DS4.glb`. Keep generated meshes, textures and stills local. Rebuild after generating the assets. Keep all published files beside the executable.
+© 2026 Lesserkeyofsolomon/ArnavSharma. All rights reserved except as granted under the [GNU GPLv3](LICENSE). HyperEmu is independent of Sony and Microsoft.
